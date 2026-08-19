@@ -1,0 +1,524 @@
+-- MRC Script - Clean UI con Aimbot, Líneas ESP Personalizables y Cuenta Regresiva Persistente (Delta Executor Mobile)
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+-- Eliminar menú anterior si existe
+if CoreGui:FindFirstChild("MRC_CleanMenu") then
+    CoreGui.MRC_CleanMenu:Destroy()
+end
+
+-- ScreenGui principal
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MRC_CleanMenu"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- Ventana Principal (Grande y flotante)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 28)
+MainFrame.Position = UDim2.new(0.5, -200, 0.5, -160)
+MainFrame.Size = UDim2.new(0, 400, 0, 320)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+-- Título / Barra Superior
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Parent = MainFrame
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 15, 0, 10)
+TitleLabel.Size = UDim2.new(0, 250, 0, 30)
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.Text = "MRC"
+TitleLabel.TextColor3 = Color3.fromRGB(0, 212, 255)
+TitleLabel.TextSize = 24
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Botón Minimizar
+local BtnMin = Instance.new("TextButton")
+BtnMin.Name = "BtnMin"
+BtnMin.Parent = MainFrame
+BtnMin.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+BtnMin.Position = UDim2.new(1, -35, 0, 10)
+BtnMin.Size = UDim2.new(0, 25, 0, 25)
+BtnMin.Font = Enum.Font.SourceSansBold
+BtnMin.Text = "-"
+BtnMin.TextColor3 = Color3.fromRGB(255, 255, 255)
+BtnMin.TextSize = 16
+
+local MinCorner = Instance.new("UICorner")
+MinCorner.CornerRadius = UDim.new(0, 5)
+MinCorner.Parent = BtnMin
+
+-- Contenedor de pestañas
+local TabsContainer = Instance.new("Frame")
+TabsContainer.Name = "TabsContainer"
+TabsContainer.Parent = MainFrame
+TabsContainer.BackgroundTransparency = 1
+TabsContainer.Position = UDim2.new(0, 10, 0, 50)
+TabsContainer.Size = UDim2.new(1, -20, 0, 35)
+
+local UIList = Instance.new("UIListLayout")
+UIList.Parent = TabsContainer
+UIList.FillDirection = Enum.FillDirection.Horizontal
+UIList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIList.Padding = UDim.new(0, 4)
+
+local function makeTab(name)
+    local btn = Instance.new("TextButton")
+    btn.Name = name .. "Tab"
+    btn.Parent = TabsContainer
+    btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    btn.Size = UDim2.new(0.185, 0, 1, 0)
+    btn.Font = Enum.Font.SourceSansSemibold
+    btn.Text = name
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 12
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 5)
+    corner.Parent = btn
+    return btn
+end
+
+local Tab1 = makeTab("Combate")
+local Tab2 = makeTab("Player")
+local Tab3 = makeTab("ESP")
+local Tab4 = makeTab("Aimbot")
+local Tab5 = makeTab("Creador")
+
+-- Área de contenido dentro de la ventana
+local ContentArea = Instance.new("Frame")
+ContentArea.Name = "ContentArea"
+ContentArea.Parent = MainFrame
+ContentArea.BackgroundColor3 = Color3.fromRGB(28, 28, 38)
+ContentArea.Position = UDim2.new(0, 15, 0, 95)
+ContentArea.Size = UDim2.new(1, -30, 0, 205)
+
+local ContentCorner = Instance.new("UICorner")
+ContentCorner.CornerRadius = UDim.new(0, 8)
+ContentCorner.Parent = ContentArea
+
+local function makeGroup()
+    local group = Instance.new("Folder")
+    group.Parent = ContentArea
+    return group
+end
+
+local Group1 = makeGroup()
+local Group2 = makeGroup()
+local Group3 = makeGroup()
+local Group4 = makeGroup()
+local Group5 = makeGroup()
+
+local function makeButton(parent, text, yPos)
+    local btn = Instance.new("TextButton")
+    btn.Parent = parent
+    btn.BackgroundColor3 = Color3.fromRGB(120, 40, 40)
+    btn.Position = UDim2.new(0, 15, 0, yPos)
+    btn.Size = UDim2.new(0, 340, 0, 35)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.Text = text .. ": OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 14
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 6)
+    corner.Parent = btn
+    return btn
+end
+
+-- Botones de pestañas
+local BtnCombat1 = makeButton(Group1, "Anti Kill", 15)
+local BtnCombat2 = makeButton(Group1, "Infinity Jump", 55)
+local BtnCombat3 = makeButton(Group1, "No Clip", 95)
+
+local BtnPlayer1 = makeButton(Group2, "Anti Lag", 15)
+
+-- Controles de la pestaña ESP (Incluyendo Líneas y Cambio de Color)
+local BtnEsp1     = makeButton(Group3, "Chams", 15)
+local BtnEsp2     = makeButton(Group3, "Gun ESP (Rareza)", 55)
+local BtnEspLines = makeButton(Group3, "ESP Líneas (Tracer)", 95)
+local BtnEspColor = makeButton(Group3, "Color Líneas: Cyan", 135)
+
+-- Controles del Aimbot Pro Max
+local BtnAimbotMain = makeButton(Group4, "Aimbot Pro Max", 15)
+local BtnAimbotPart = makeButton(Group4, "Parte: Head (Cabeza)", 55)
+local BtnAimbotWall  = makeButton(Group4, "WallCheck: OFF", 95)
+local BtnAimbotFOV   = makeButton(Group4, "Mostrar FOV Circle", 135)
+
+-- Apartado de Creador
+local LabelCreator = Instance.new("TextLabel")
+LabelCreator.Parent = Group5
+LabelCreator.BackgroundTransparency = 1
+LabelCreator.Position = UDim2.new(0, 15, 0, 20)
+LabelCreator.Size = UDim2.new(1, -30, 0, 30)
+LabelCreator.Font = Enum.Font.SourceSansBold
+LabelCreator.Text = "Creador: cesar - Versión Beta 1.0"
+LabelCreator.TextColor3 = Color3.fromRGB(0, 212, 255)
+LabelCreator.TextSize = 16
+
+local LabelUpdateTitle = Instance.new("TextLabel")
+LabelUpdateTitle.Parent = Group5
+LabelUpdateTitle.BackgroundTransparency = 1
+LabelUpdateTitle.Position = UDim2.new(0, 15, 0, 65)
+LabelUpdateTitle.Size = UDim2.new(1, -30, 0, 25)
+LabelUpdateTitle.Font = Enum.Font.SourceSansSemibold
+LabelUpdateTitle.Text = "Próxima actualización en:"
+LabelUpdateTitle.TextColor3 = Color3.fromRGB(200, 200, 200)
+LabelUpdateTitle.TextSize = 15
+
+local LabelTimer = Instance.new("TextLabel")
+LabelTimer.Parent = Group5
+LabelTimer.BackgroundTransparency = 1
+LabelTimer.Position = UDim2.new(0, 15, 0, 95)
+LabelTimer.Size = UDim2.new(1, -30, 0, 45)
+LabelTimer.Font = Enum.Font.SourceSansBold
+LabelTimer.Text = "Calculando..."
+LabelTimer.TextColor3 = Color3.fromRGB(255, 170, 0)
+LabelTimer.TextSize = 20
+
+-- Cambiar de Pestaña
+local function switchTab(tabIndex)
+    Group1.Parent = (tabIndex == 1) and ContentArea or nil
+    Group2.Parent = (tabIndex == 2) and ContentArea or nil
+    Group3.Parent = (tabIndex == 3) and ContentArea or nil
+    Group4.Parent = (tabIndex == 4) and ContentArea or nil
+    Group5.Parent = (tabIndex == 5) and ContentArea or nil
+    
+    Tab1.BackgroundColor3 = (tabIndex == 1) and Color3.fromRGB(0, 140, 200) or Color3.fromRGB(35, 35, 45)
+    Tab2.BackgroundColor3 = (tabIndex == 2) and Color3.fromRGB(0, 140, 200) or Color3.fromRGB(35, 35, 45)
+    Tab3.BackgroundColor3 = (tabIndex == 3) and Color3.fromRGB(0, 140, 200) or Color3.fromRGB(35, 35, 45)
+    Tab4.BackgroundColor3 = (tabIndex == 4) and Color3.fromRGB(0, 140, 200) or Color3.fromRGB(35, 35, 45)
+    Tab5.BackgroundColor3 = (tabIndex == 5) and Color3.fromRGB(0, 140, 200) or Color3.fromRGB(35, 35, 45)
+end
+
+switchTab(1)
+
+Tab1.MouseButton1Click:Connect(function() switchTab(1) end)
+Tab2.MouseButton1Click:Connect(function() switchTab(2) end)
+Tab3.MouseButton1Click:Connect(function() switchTab(3) end)
+Tab4.MouseButton1Click:Connect(function() switchTab(4) end)
+Tab5.MouseButton1Click:Connect(function() switchTab(5) end)
+
+-- Minimizar / Abrir
+local isMinimized = false
+BtnMin.MouseButton1Click:Connect(function()
+    isMinimized = not isMinimized
+    if isMinimized then
+        MainFrame.Size = UDim2.new(0, 160, 0, 40)
+        TitleLabel.Text = "MRC"
+        BtnMin.Text = "+"
+        TabsContainer.Visible = false
+        ContentArea.Visible = false
+    else
+        MainFrame.Size = UDim2.new(0, 400, 0, 320)
+        TitleLabel.Text = "MRC"
+        BtnMin.Text = "-"
+        TabsContainer.Visible = true
+        ContentArea.Visible = true
+    end
+end)
+
+-- Variables de funciones básicas
+local antiKillState = false
+local infJumpState = false
+local noClipState = false
+local antiLagState = false
+local chamsState = false
+local gunEspState = false
+
+-- Lógica Anti Kill
+BtnCombat1.MouseButton1Click:Connect(function()
+    antiKillState = not antiKillState
+    BtnCombat1.Text = "Anti Kill: " .. (antiKillState and "ON" or "OFF")
+    BtnCombat1.BackgroundColor3 = antiKillState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+end)
+
+RunService.Heartbeat:Connect(function()
+    if antiKillState and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        local hum = LocalPlayer.Character.Humanoid
+        local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root and hum.Health > 0 and hum.Health <= 20 then
+            root.CFrame = CFrame.new(root.Position.X, -500, root.Position.Z)
+        end
+    end
+end)
+
+-- Lógica Infinity Jump
+BtnCombat2.MouseButton1Click:Connect(function()
+    infJumpState = not infJumpState
+    BtnCombat2.Text = "Infinity Jump: " .. (infJumpState and "ON" or "OFF")
+    BtnCombat2.BackgroundColor3 = infJumpState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if infJumpState and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- Lógica No Clip
+BtnCombat3.MouseButton1Click:Connect(function()
+    noClipState = not noClipState
+    BtnCombat3.Text = "No Clip: " .. (noClipState and "ON" or "OFF")
+    BtnCombat3.BackgroundColor3 = noClipState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+end)
+
+RunService.Stepped:Connect(function()
+    if noClipState and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+end)
+
+-- Lógica Anti Lag
+BtnPlayer1.MouseButton1Click:Connect(function()
+    antiLagState = not antiLagState
+    BtnPlayer1.Text = "Anti Lag: " .. (antiLagState and "ON" or "OFF")
+    BtnPlayer1.BackgroundColor3 = antiLagState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+    if antiLagState then
+        pcall(function()
+            for _, v in pairs(Workspace:GetDescendants()) do
+                if v:IsA("BasePart") then v.Material = Enum.Material.Plastic v.Reflectance = 0
+                elseif v:IsA("Decal") or v:IsA("Texture") then v:Destroy() end
+            end
+        end)
+    end
+end)
+
+-- Lógica Chams
+BtnEsp1.MouseButton1Click:Connect(function()
+    chamsState = not chamsState
+    BtnEsp1.Text = "Chams: " .. (chamsState and "ON" or "OFF")
+    BtnEsp1.BackgroundColor3 = chamsState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            if chamsState then
+                if not player.Character:FindFirstChild("MRC_Chams") then
+                    local hl = Instance.new("Highlight")
+                    hl.Name = "MRC_Chams"
+                    hl.Adornee = player.Character
+                    hl.FillColor = Color3.fromRGB(0, 212, 255)
+                    hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+                    hl.FillTransparency = 0.5
+                    hl.Parent = player.Character
+                end
+            else
+                local hl = player.Character:FindFirstChild("MRC_Chams")
+                if hl then hl:Destroy() end
+            end
+        end
+    end
+end)
+
+-- Lógica Gun ESP
+BtnEsp2.MouseButton1Click:Connect(function()
+    gunEspState = not gunEspState
+    BtnEsp2.Text = "Gun ESP (Rareza): " .. (gunEspState and "ON" or "OFF")
+    BtnEsp2.BackgroundColor3 = gunEspState and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+    
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            if gunEspState then
+                if not player.Character:FindFirstChild("MRC_GunESP") then
+                    local bb = Instance.new("BillboardGui")
+                    bb.Name = "MRC_GunESP"
+                    bb.Size = UDim2.new(0, 150, 0, 30)
+                    bb.StudsOffset = Vector3.new(0, -3.5, 0)
+                    bb.AlwaysOnTop = true
+                    
+                    local txt = Instance.new("TextLabel")
+                    txt.Name = "Label"
+                    txt.Size = UDim2.new(1, 0, 1, 0)
+                    txt.BackgroundTransparency = 1
+                    txt.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    txt.TextScaled = true
+                    txt.Font = Enum.Font.SourceSansBold
+                    txt.Text = "Arma: Ninguna"
+                    txt.Parent = bb
+                    
+                    if player.Character:FindFirstChild("HumanoidRootPart") then
+                        bb.Adornee = player.Character.HumanoidRootPart
+                        bb.Parent = player.Character
+                    end
+                end
+            else
+                local bb = player.Character:FindFirstChild("MRC_GunESP")
+                if bb then bb:Destroy() end
+            end
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function()
+    if gunEspState then
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local bb = player.Character:FindFirstChild("MRC_GunESP")
+                if bb and bb:FindFirstChild("Label") then
+                    local label = bb.Label
+                    local tool = player.Character:FindFirstChildOfClass("Tool")
+                    
+                    if tool then
+                        label.Text = "Arma: " .. tool.Name
+                        local nameLower = string.lower(tool.Name)
+                        if string.find(nameLower, "legend") or string.find(nameLower, "mythic") then
+                            label.TextColor3 = Color3.fromRGB(255, 170, 0)
+                        elseif string.find(nameLower, "epic") or string.find(nameLower, "gold") then
+                            label.TextColor3 = Color3.fromRGB(170, 0, 255)
+                        elseif string.find(nameLower, "rare") or string.find(nameLower, "blue") then
+                            label.TextColor3 = Color3.fromRGB(0, 170, 255)
+                        elseif string.find(nameLower, "uncommon") or string.find(nameLower, "green") then
+                            label.TextColor3 = Color3.fromRGB(0, 255, 0)
+                        else
+                            label.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        end
+                    else
+                        label.Text = "Sin arma"
+                        label.TextColor3 = Color3.fromRGB(150, 150, 150)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- SISTEMA ESP LÍNEAS (Tracers) CON CAMBIO DE COLOR
+---------------------------------------------------------
+local espLinesEnabled = false
+local espLineColorIndex = 1
+local espColors = {
+    {Name = "Cyan", Color = Color3.fromRGB(0, 212, 255)},
+    {Name = "Rojo", Color = Color3.fromRGB(255, 50, 50)},
+    {Name = "Verde", Color = Color3.fromRGB(50, 255, 50)},
+    {Name = "Amarillo", Color = Color3.fromRGB(255, 220, 0)},
+    {Name = "Blanco", Color = Color3.fromRGB(255, 255, 255)}
+}
+
+local TracersFolder = Instance.new("Folder")
+TracersFolder.Name = "MRC_TracersFolder"
+TracersFolder.Parent = ScreenGui
+
+local tracersTable = {}
+
+local function removeTracer(player)
+    if tracersTable[player] then
+        tracersTable[player]:Remove()
+        tracersTable[player] = nil
+    end
+end
+
+BtnEspLines.MouseButton1Click:Connect(function()
+    espLinesEnabled = not espLinesEnabled
+    BtnEspLines.Text = "ESP Líneas: " .. (espLinesEnabled and "ON" / "OFF" and "ON" or "OFF") -- corregido texto
+    BtnEspLines.Text = "ESP Líneas (Tracer): " .. (espLinesEnabled and "ON" or "OFF")
+    BtnEspLines.BackgroundColor3 = espLinesEnabled and Color3.fromRGB(40, 140, 40) or Color3.fromRGB(120, 40, 40)
+    
+    if not espLinesEnabled then
+        for player, _ in pairs(tracersTable) do
+            removeTracer(player)
+        end
+    end
+end)
+
+BtnEspColor.MouseButton1Click:Connect(function()
+    espLineColorIndex = espLineColorIndex + 1
+    if espLineColorIndex > #espColors then espLineColorIndex = 1 end
+    local current = espColors[espLineColorIndex]
+    BtnEspColor.Text = "Color Líneas: " .. current.Name
+end)
+
+RunService.RenderStepped:Connect(function()
+    if espLinesEnabled then
+        local currentColor = espColors[espLineColorIndex].Color
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer then
+                local character = player.Character
+                local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+                local humanoid = character and character:FindFirstChild("Humanoid")
+                
+                if rootPart and humanoid and humanoid.Health > 0 then
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
+                    
+                    if not tracersTable[player] then
+                        local line = Drawing.new("Line")
+                        line.Thickness = 1.5
+                        line.Transparency = 1
+                        tracersTable[player] = line
+                    end
+                    
+                    local tracer = tracersTable[player]
+                    if tracer then
+                        if onScreen then
+                            tracer.Visible = true
+                            tracer.From = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y) -- Desde abajo al centro de la pantalla
+                            tracer.To = Vector2.new(screenPos.X, screenPos.Y)
+                            tracer.Color = currentColor
+                        else
+                            tracer.Visible = false
+                        end
+                    end
+                else
+                    removeTracer(player)
+                end
+            else
+                removeTracer(player)
+            end
+        end
+    else
+        for player, _ in pairs(tracersTable) do
+            removeTracer(player)
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- SISTEMA DE AIMBOT PRO MAX CON LÍNEAS EN LA CABEZA
+---------------------------------------------------------
+local aimbotEnabled = false
+local aimPartIndex = 1
+local aimParts = {"Head", "HumanoidRootPart"}
+local aimPartNames = {"Head (Cabeza)", "Torso (Centro)"}
+local wallCheckEnabled = false
+local fovCircleEnabled = false
+local fovRadius = 140
+
+local FOVFrame = Instance.new("Frame")
+FOVFrame.Name = "FOVCircle"
+FOVFrame.Parent = ScreenGui
+FOVFrame.BackgroundTransparency = 1
+FOVFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+FOVFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
+FOVFrame.Size = UDim2.new(0, fovRadius * 2, 0, fovRadius * 2)
+FOVFrame.Visible = false
+
+local UICircle = Instance.new("UICorner")
+UICircle.CornerRadius = UDim.new(1, 0)
+UICircle.Parent = FOVFrame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Color3.fromRGB(0, 212, 255)
+UIStroke.Thickness = 2
+UIStroke.Parent = FOVFrame
+
+local HeadLinesFolder = Instance.new("Folder")
+HeadLinesFolder.Name = "MRC_HeadLines"
+HeadLinesFolder.Parent = ScreenGui
+
+local function clear
